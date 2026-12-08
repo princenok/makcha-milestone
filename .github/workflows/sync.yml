@@ -1,0 +1,44 @@
+# 노션 DB를 10분마다 읽어서 GitHub Pages에 간트 차트를 다시 배포
+name: sync-milestone
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # GitHub 사정에 따라 몇 분 늦을 수 있음
+  workflow_dispatch:          # Actions 탭에서 "Run workflow"로 바로 갱신
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node sync.mjs
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_DB_ID: ${{ secrets.NOTION_DB_ID }}
+          NAME_MAP: ${{ vars.NAME_MAP }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

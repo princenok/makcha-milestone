@@ -1,0 +1,176 @@
+{
+ "updated": "2026-12-08T07:45:53.366Z",
+ "items": [
+  {
+   "id": "9865d811-9742-82b0-894c-81a468d8919a",
+   "url": "https://app.notion.com/p/9865d811974282b0894c81a468d8919a",
+   "title": "이슈 담당자 지정 · 첫 프롬프트 실행",
+   "start": "2026-12-08",
+   "end": null,
+   "team": "전체",
+   "owners": [
+    "준혁"
+   ],
+   "status": "진행 중"
+  },
+  {
+   "id": "2865d811-9742-8281-857a-81c0151e1c50",
+   "url": "https://app.notion.com/p/2865d81197428281857a81c0151e1c50",
+   "title": "실데이터 업로드",
+   "start": "2026-12-08",
+   "end": "2026-12-09",
+   "team": "기능",
+   "owners": [
+    "민경"
+   ],
+   "status": "완료"
+  },
+  {
+   "id": "d165d811-9742-826d-b1d0-01073469d968",
+   "url": "https://app.notion.com/p/20-3-d165d8119742826db1d001073469d968",
+   "title": "막차 20곳 대조 · 회차 사례 3개",
+   "start": "2026-12-08",
+   "end": "2026-12-11",
+   "team": "기능",
+   "owners": [],
+   "status": "진행 중"
+  },
+  {
+   "id": "1cb5d811-9742-83f4-aa21-010f3448aaeb",
+   "url": "https://app.notion.com/p/2-3-1cb5d811974283f4aa21010f3448aaeb",
+   "title": "레퍼런스 서치 · 무드 2~3안",
+   "start": "2026-12-08",
+   "end": "2026-12-10",
+   "team": "디자인",
+   "owners": [
+    "인경",
+    "현호"
+   ],
+   "status": "진행 중"
+  },
+  {
+   "id": "f3f5d811-9742-8299-a0a0-0153a020c26f",
+   "url": "https://app.notion.com/p/web-js-f3f5d81197428299a0a00153a020c26f",
+   "title": "인터랙션 구현 (web/*.js)",
+   "start": "2026-12-14",
+   "end": "2026-12-18",
+   "team": "UX/UI",
+   "owners": [],
+   "status": "예정"
+  },
+  {
+   "id": "9b45d811-9742-82ed-a6fa-8133586eb81c",
+   "url": "https://app.notion.com/p/1-1-9b45d811974282eda6fa8133586eb81c",
+   "title": "슬라이드 1인 1장",
+   "start": "2026-12-14",
+   "end": "2026-12-18",
+   "team": "전체",
+   "owners": [],
+   "status": "예정"
+  },
+  {
+   "id": "4525d811-9742-834f-81b7-814f1cdab1ea",
+   "url": "https://app.notion.com/p/4-4525d8119742834f81b7814f1cdab1ea",
+   "title": "와이어프레임 4장",
+   "start": "2026-12-10",
+   "end": null,
+   "team": "UX/UI",
+   "owners": [
+    "준혁"
+   ],
+   "status": "예정"
+  },
+  {
+   "id": "7325d811-9742-83f4-9c64-016475273f6b",
+   "url": "https://app.notion.com/p/7325d811974283f49c64016475273f6b",
+   "title": "발표 흐름 · 시연 시나리오 · 영상",
+   "start": "2026-12-14",
+   "end": "2026-12-18",
+   "team": "기능",
+   "owners": [],
+   "status": "예정"
+  },
+  {
+   "id": "48f5d811-9742-8242-938c-814fbadd1f60",
+   "url": "https://app.notion.com/p/PR-48f5d81197428242938c814fbadd1f60",
+   "title": "🏁 기능 동결 (전 PR 머지)",
+   "start": "2026-12-11",
+   "end": null,
+   "team": "기능",
+   "owners": [],
+   "status": "예정"
+  },
+  {
+   "id": "7b35d811-9742-8298-8b53-01e3f08d5d47",
+   "url": "https://app.notion.com/p/N-7b35d811974282988b5301e3f08d5d47",
+   "title": "N버스 재연결 · 사각지대 분석",
+   "start": "2026-12-09",
+   "end": "2026-12-11",
+   "team": "기능",
+   "owners": [],
+   "status": "예정"
+  },
+  {
+   "id": "8625d811-9742-839c-a7c5-017b09983db3",
+   "url": "https://app.notion.com/p/0-8625d8119742839ca7c5017b09983db3",
+   "title": "역 이름 매칭 0 · 지선 · 승객 점 검증",
+   "start": "2026-12-09",
+   "end": "2026-12-11",
+   "team": "기능",
+   "owners": [],
+   "status": "예정"
+  },
+  {
+   "id": "9025d811-9742-8375-bdbd-01c3bef5d25a",
+   "url": "https://app.notion.com/p/9025d81197428375bdbd01c3bef5d25a",
+   "title": "인터랙션 목록 · 우선순위 확정",
+   "start": "2026-12-11",
+   "end": null,
+   "team": "UX/UI",
+   "owners": [
+    "준혁"
+   ],
+   "status": "예정"
+  },
+  {
+   "id": "fd25d811-9742-831a-926a-817d5538346f",
+   "url": "https://app.notion.com/p/QA-fd25d8119742831a926a817d5538346f",
+   "title": "QA (모바일·기기별)",
+   "start": "2026-12-14",
+   "end": "2026-12-18",
+   "team": "기능",
+   "owners": [],
+   "status": "예정"
+  },
+  {
+   "id": "4055d811-9742-82a5-9413-810509a81420",
+   "url": "https://app.notion.com/p/4055d811974282a59413810509a81420",
+   "title": "디자인 시안 → 구현",
+   "start": "2026-12-14",
+   "end": "2026-12-18",
+   "team": "디자인",
+   "owners": [],
+   "status": "예정"
+  },
+  {
+   "id": "e325d811-9742-834d-b806-01a8bd9b64b5",
+   "url": "https://app.notion.com/p/e325d8119742834db80601a8bd9b64b5",
+   "title": "유저 플로우 · 진입 플로우 확정",
+   "start": "2026-12-08",
+   "end": "2026-12-09",
+   "team": "UX/UI",
+   "owners": [],
+   "status": "진행 중"
+  },
+  {
+   "id": "e5e5d811-9742-8321-916a-817a3b2f8000",
+   "url": "https://app.notion.com/p/1-e5e5d81197428321916a817a3b2f8000",
+   "title": "🏁 레퍼런스 확정 (무드 1안)",
+   "start": "2026-12-11",
+   "end": null,
+   "team": "디자인",
+   "owners": [],
+   "status": "예정"
+  }
+ ]
+}
