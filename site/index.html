@@ -3,7 +3,7 @@
 <title>막차 대합실 마일스톤</title>
 <style>
 /* 밤 승강장 톤의 간트. 데이터는 milestone.json (노션 DB에서 자동 동기화) */
-:root{--bg:#0f1420;--panel:#161d2d;--line:#263049;--fg:#e8ecf5;--muted:#8a95ad;--fn:#4f8cff;--ds:#ff6fae;--ux:#a77bff;--all:#7d8aa5;--red:#ff4d4d;--gold:#ffc94d;--ok:#43d17a;--on:#ffb347}
+:root{--bg:#0f1420;--panel:#161d2d;--line:#263049;--fg:#e8ecf5;--muted:#8a95ad;--fn:#4f8cff;--ds:#ff6fae;--ux:#a77bff;--qa:#2ec4b6;--all:#7d8aa5;--red:#ff4d4d;--gold:#ffc94d;--ok:#43d17a;--on:#ffb347}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg)}
 body{color:var(--fg);font:13px/1.4 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding:14px}
@@ -37,7 +37,7 @@ h1{font-size:15px;margin:0 0 3px}
 .cell.we{background:rgba(255,255,255,.035)}
 .bar{margin:5px 2px;height:20px;border-radius:5px;display:flex;align-items:center;padding:0 6px;font-size:10.5px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;z-index:1;min-width:0;cursor:pointer;transition:filter .15s,transform .15s;text-decoration:none}
 .bar:hover,.bar:focus-visible{filter:brightness(1.2);transform:translateY(-1px);outline:none}
-.fn{background:var(--fn)}.ds{background:var(--ds)}.ux{background:var(--ux)}.all{background:var(--all)}
+.fn{background:var(--fn)}.ds{background:var(--ds)}.ux{background:var(--ux)}.qa{background:var(--qa)}.all{background:var(--all)}
 .bar.isdone{opacity:.4}
 .bar.isblock{box-shadow:0 0 0 2px var(--red),0 0 10px rgba(255,77,77,.5)}
 .bar.idea{background:rgba(255,201,77,.12);border:1.5px dashed var(--gold);color:var(--gold)}
@@ -65,6 +65,7 @@ h1{font-size:15px;margin:0 0 3px}
 <span><i class="sw" style="background:var(--fn)"></i>기능</span>
 <span><i class="sw" style="background:var(--ds)"></i>디자인</span>
 <span><i class="sw" style="background:var(--ux)"></i>UX/UI</span>
+<span><i class="sw" style="background:var(--qa)"></i>QA&amp;Support</span>
 <span><i class="sw" style="background:var(--all)"></i>전체</span>
 <span><i class="sw" style="background:var(--gold);transform:rotate(45deg);width:9px;height:9px"></i>관문(🏁)</span>
 <span><i class="st on" style="display:inline-block"></i>진행 중</span>
@@ -77,9 +78,9 @@ h1{font-size:15px;margin:0 0 3px}
 <div class="tip" id="tip" hidden></div>
 <script>
 const FREEZE="2026-12-11";               // 기능 동결일 (금색 점선)
-const TEAM_ORDER=["전체","공통","기능","기획/기능","디자인","UX/UI"];
-const TEAM_CLASS={"전체":"all","공통":"all","기능":"fn","기획/기능":"fn","디자인":"ds","UX/UI":"ux"};
-const TEAM_LABEL={"전체":"전체","공통":"전체","기능":"🛠 기능팀","기획/기능":"🛠 기능팀","디자인":"🎨 디자인팀","UX/UI":"📱 UX/UI"};
+const TEAM_ORDER=["전체","공통","기능","기획/기능","디자인","UX/UI","QA&Support"];
+const TEAM_CLASS={"전체":"all","공통":"all","기능":"fn","기획/기능":"fn","디자인":"ds","UX/UI":"ux","QA&Support":"qa","QA":"qa"};
+const TEAM_LABEL={"전체":"전체","공통":"전체","기능":"🛠 기능팀","기획/기능":"🛠 기능팀","디자인":"🎨 디자인팀","UX/UI":"📱 UX/UI","QA&Support":"🧪 QA&Support","QA":"🧪 QA&Support"};
 const WD="일월화수목금토";
 let DATA=null, fTeam="전체보기", fWho="모두";
 
