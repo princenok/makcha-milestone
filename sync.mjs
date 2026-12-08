@@ -15,6 +15,8 @@ const DEFAULT_NAMES = {
   "17fd872b-594c-81ec-9adc-0002fa597ca4": "민경",
   "836f4ac2-7897-4843-bb18-92639be1310c": "인경",
   "0ea24702-cb6d-4191-838b-acdd089910c5": "현호",
+  "0147fb2f-43ee-4157-99b4-2fc6cb612939": "수용",
+  "dade230b-6858-449e-a2ea-d78052ed6e23": "주해",
 };
 const NAME_MAP = { ...DEFAULT_NAMES, ...JSON.parse(process.env.NAME_MAP || "{}") };
 const unknownUsers = new Set();
