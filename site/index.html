@@ -137,7 +137,7 @@ function render(){
     add("grp",esc(TEAM_LABEL[t]||t),"grid-row:"+r);r++;
     groups[t].sort((a,b)=>a.start.localeCompare(b.start)||(a.end||a.start).localeCompare(b.end||b.start)).forEach(i=>{
       const s=idx[i.start.slice(0,10)], e=idx[(i.end||i.start).slice(0,10)], st=stClass(i.status);
-      const who=i.owners.join("·");
+      const who=i.owners.length>=5?"전원":i.owners.length>=3?i.owners[0]+" 외 "+(i.owners.length-1):i.owners.join("·");
       add("lb sticky","<i class='st "+st+"'></i><span class='t'>"+esc(i.title)+"</span>"+(who?"<small>· "+esc(who)+"</small>":""),"grid-row:"+r+";grid-column:1");
       for(let k=0;k<N;k++)add("cell"+(days[k].getDay()%6===0?" we":""),"","grid-row:"+r+";grid-column:"+(k+2));
       const gate=/^🏁/.test(i.title)&&s===e;
