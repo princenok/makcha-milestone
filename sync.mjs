@@ -1,10 +1,14 @@
-// 노션 "마일스톤" DB → site/milestone.json
-// 필요: NOTION_TOKEN (노션 통합 토큰), NOTION_DB_ID (DB ID)
-// 선택: NAME_MAP (노션 사용자 이름 → 짧은 이름, JSON. 예: {"Jun Hyouk Jang":"준혁"})
+// 노션 "마일스톤" DB (+ "아이디어·제안함"의 검토 중 카드) → site/milestone.json
+// 필요: NOTION_TOKEN (노션 통합 토큰), NOTION_DB_ID (마일스톤 DB ID 또는 링크)
+// 선택: IDEA_DB_ID (아이디어·제안함 DB ID 또는 링크), NAME_MAP (사용자 ID/이름 → 짧은 이름, JSON)
 import { writeFile, mkdir } from "node:fs/promises";
 
 const TOKEN = process.env.NOTION_TOKEN;
-const DB = (process.env.NOTION_DB_ID || "").replace(/-/g, "").match(/[0-9a-f]{32}/i)?.[0];
+const idOf = (s) => (s || "").replace(/-/g, "").match(/[0-9a-f]{32}/i)?.[0];
+const DB = idOf(process.env.NOTION_DB_ID);
+const IDEA_DB = idOf(process.env.IDEA_DB_ID || "4305d8119742815eb82bf29a02f3db1d");
+const IDEA_STATUS = "검토 중";   // 이 상태인 제안만 차트에 보인다
+
 // 통합에 "사용자 정보 읽기" 권한이 없으면 노션은 이름 없이 사용자 ID만 준다 → ID로 이름을 찾는다
 const DEFAULT_NAMES = {
   "7f039627-3674-4271-b355-ddb56f67d3b7": "준혁",
@@ -13,23 +17,32 @@ const DEFAULT_NAMES = {
   "0ea24702-cb6d-4191-838b-acdd089910c5": "현호",
 };
 const NAME_MAP = { ...DEFAULT_NAMES, ...JSON.parse(process.env.NAME_MAP || "{}") };
+const unknownUsers = new Set();
+
 if (!TOKEN || !DB) {
   console.error("NOTION_TOKEN, NOTION_DB_ID 가 필요해요");
   process.exit(1);
 }
 
-async function query(cursor) {
-  const res = await fetch(`https://api.notion.com/v1/databases/${DB}/query`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${TOKEN}`,
-      "Notion-Version": "2022-06-28",
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ page_size: 100, ...(cursor ? { start_cursor: cursor } : {}) }),
-  });
-  if (!res.ok) throw new Error(`Notion API ${res.status}: ${await res.text()}`);
-  return res.json();
+async function queryAll(db) {
+  const rows = [];
+  let cursor;
+  do {
+    const res = await fetch(`https://api.notion.com/v1/databases/${db}/query`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${TOKEN}`,
+        "Notion-Version": "2022-06-28",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ page_size: 100, ...(cursor ? { start_cursor: cursor } : {}) }),
+    });
+    if (!res.ok) throw new Error(`Notion API ${res.status}: ${await res.text()}`);
+    const page = await res.json();
+    rows.push(...page.results);
+    cursor = page.has_more ? page.next_cursor : null;
+  } while (cursor);
+  return rows;
 }
 
 // 속성 이름이 바뀌어도 웬만하면 찾도록 후보를 둔다
@@ -48,33 +61,65 @@ const text = (p) => {
     default: return "";
   }
 };
+const person = (u) => {
+  const n = NAME_MAP[u.id] || NAME_MAP[u.name] || u.name;
+  if (!n) unknownUsers.add(u.id);
+  return n || "?";
+};
 const owners = (p) => {
   if (!p) return [];
-  if (p.type === "people") return p.people.map((u) => NAME_MAP[u.id] || NAME_MAP[u.name] || u.name || "?").filter(Boolean);
+  if (p.type === "people") return p.people.map(person);
   return text(p).split(/[,·]/).map((s) => s.trim()).filter(Boolean).map((n) => NAME_MAP[n] || n);
 };
+const allPeople = (props) => {
+  const seen = new Set(), out = [];
+  for (const p of Object.values(props)) if (p.type === "people") for (const u of p.people) if (!seen.has(u.id)) { seen.add(u.id); out.push(person(u)); }
+  return out;
+};
+const dateOf = (props) => pick(props, ["기간", "일정", "마감일", "날짜"], "date")?.date;
 
-const items = [];
-let cursor;
-do {
-  const page = await query(cursor);
-  for (const r of page.results) {
-    const p = r.properties;
-    const date = pick(p, ["기간", "일정", "마감일"], "date")?.date;
-    items.push({
-      id: r.id,
-      url: r.url,
-      title: text(pick(p, [], "title")),
-      start: date?.start?.slice(0, 10) || null,
-      end: date?.end?.slice(0, 10) || null,
-      team: text(pick(p, ["팀", "파트"])),
-      owners: owners(pick(p, ["담당", "담당자"])),
-      status: text(pick(p, ["상태"])),
-    });
+// 1) 마일스톤
+const items = (await queryAll(DB)).map((r) => {
+  const p = r.properties, date = dateOf(p);
+  return {
+    id: r.id,
+    url: r.url,
+    title: text(pick(p, [], "title")),
+    start: date?.start?.slice(0, 10) || null,
+    end: date?.end?.slice(0, 10) || null,
+    team: text(pick(p, ["팀", "파트"])),
+    owners: owners(pick(p, ["담당", "담당자"])),
+    status: text(pick(p, ["상태"])),
+  };
+});
+
+// 2) 아이디어·제안함에서 "검토 중"만
+let ideas = [];
+if (IDEA_DB) {
+  try {
+    ideas = (await queryAll(IDEA_DB))
+      .filter((r) => Object.values(r.properties).some((p) => (p.type === "status" || p.type === "select") && text(p) === IDEA_STATUS))
+      .map((r) => {
+        const p = r.properties, date = dateOf(p);
+        const tags = Object.values(p).filter((x) => x.type === "multi_select" || (x.type === "select" && text(x) !== IDEA_STATUS)).map(text).join(", ");
+        return {
+          id: r.id,
+          url: r.url,
+          title: text(pick(p, [], "title")),
+          start: date?.start?.slice(0, 10) || null,
+          end: date?.end?.slice(0, 10) || null,
+          tags,
+          owners: allPeople(p),
+          status: IDEA_STATUS,
+        };
+      });
+  } catch (e) {
+    // 통합이 제안함 페이지에 연결되지 않았으면 404 → 마일스톤만 내보낸다
+    console.warn("아이디어·제안함을 못 읽었어요 (통합 연결 확인):", e.message.slice(0, 120));
   }
-  cursor = page.has_more ? page.next_cursor : null;
-} while (cursor);
+}
 
 await mkdir("site", { recursive: true });
-await writeFile("site/milestone.json", JSON.stringify({ updated: new Date().toISOString(), items }, null, 1));
-console.log(`작업 ${items.length}개 → site/milestone.json`);
+await writeFile("site/milestone.json", JSON.stringify({ updated: new Date().toISOString(), items, ideas }, null, 1));
+console.log(`작업 ${items.length}개, 검토 중 아이디어 ${ideas.length}개 → site/milestone.json`);
+if (unknownUsers.size) console.log("이름을 모르는 사용자 ID (DEFAULT_NAMES 에 추가):", [...unknownUsers].join(", "));

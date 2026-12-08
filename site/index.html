@@ -40,6 +40,11 @@ h1{font-size:15px;margin:0 0 3px}
 .fn{background:var(--fn)}.ds{background:var(--ds)}.ux{background:var(--ux)}.all{background:var(--all)}
 .bar.isdone{opacity:.4}
 .bar.isblock{box-shadow:0 0 0 2px var(--red),0 0 10px rgba(255,77,77,.5)}
+.bar.idea{background:rgba(255,201,77,.12);border:1.5px dashed var(--gold);color:var(--gold)}
+.grp.idea-grp{color:var(--gold)}
+.tbd{margin:5px 4px;display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--muted);border:1px dashed rgba(255,201,77,.35);border-radius:5px;padding:0 8px;height:20px;white-space:nowrap;overflow:hidden;text-decoration:none;cursor:pointer;z-index:1}
+.tbd:hover,.tbd:focus-visible{color:var(--gold);outline:none}
+.tag{font-size:9.5px;color:var(--gold);border:1px solid rgba(255,201,77,.4);border-radius:4px;padding:0 4px;flex:none}
 .ms{margin:5px auto;width:20px;height:20px;display:flex;align-items:center;justify-content:center;z-index:1;cursor:pointer}
 .ms i{width:12px;height:12px;background:var(--gold);transform:rotate(45deg);box-shadow:0 0 9px rgba(255,201,77,.7)}
 .ms.isdone i{background:var(--ok);box-shadow:none}
@@ -65,6 +70,7 @@ h1{font-size:15px;margin:0 0 3px}
 <span><i class="st on" style="display:inline-block"></i>진행 중</span>
 <span><i class="st done" style="display:inline-block"></i>완료</span>
 <span><i class="st block" style="display:inline-block"></i>막힘</span>
+<span><i class="sw" style="border:1.5px dashed var(--gold)"></i>검토 중 아이디어</span>
 </div>
 <div class="wrap" id="wrap"><div class="g" id="g"><div class="empty">불러오는 중…</div></div></div>
 <div class="foot"><span id="sync"></span><span>막대를 누르면 노션 카드가 열려요 · 수정은 노션 DB에서</span></div>
@@ -92,9 +98,10 @@ async function load(){
   }catch(e){ if(!DATA) $("g").innerHTML='<div class="empty">milestone.json을 불러오지 못했어요 ('+esc(e.message)+')</div>'; }
 }
 
-function filters(items){
-  const teams=["전체보기",...[...new Set(items.map(i=>TEAM_LABEL[i.team]||i.team||"기타"))]];
-  const who=["모두",...[...new Set(items.flatMap(i=>i.owners))]].filter(Boolean);
+const IDEA_LABEL="💡 아이디어";
+function filters(items,ideas){
+  const teams=["전체보기",...[...new Set(items.map(i=>TEAM_LABEL[i.team]||i.team||"기타"))],...(ideas.length?[IDEA_LABEL]:[])];
+  const who=["모두",...[...new Set([...items,...ideas].flatMap(i=>i.owners))]].filter(w=>w&&w!=="?");
   const mk=(v,cur,set)=>`<button class="chip" aria-pressed="${v===cur}" data-set="${set}" data-v="${esc(v)}">${esc(v)}</button>`;
   $("filters").innerHTML=teams.map(t=>mk(t,fTeam,"team")).join("")+'<span class="sep"></span>'+who.map(w=>mk(w,fWho,"who")).join("");
 }
@@ -102,13 +109,16 @@ $("filters").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!
 
 function render(){
   const all=(DATA.items||[]).filter(i=>i.start);
-  filters(all);
-  const items=all.filter(i=>(fTeam==="전체보기"||(TEAM_LABEL[i.team]||i.team||"기타")===fTeam)&&(fWho==="모두"||i.owners.includes(fWho)));
+  const allIdeas=DATA.ideas||[];
+  filters(all,allIdeas);
+  const whoOk=i=>fWho==="모두"||i.owners.includes(fWho);
+  const items=all.filter(i=>(fTeam==="전체보기"||(TEAM_LABEL[i.team]||i.team||"기타")===fTeam)&&whoOk(i));
+  const ideas=allIdeas.filter(i=>(fTeam==="전체보기"||fTeam===IDEA_LABEL)&&whoOk(i));
   const g=$("g");
   if(!all.length){g.innerHTML='<div class="empty">DB에 기간이 들어간 작업이 없어요</div>';return}
-  // 날짜 범위: 모든 작업 기준(필터와 무관하게 고정) + 앞뒤 하루
+  // 날짜 범위: 모든 작업 + 날짜 있는 아이디어 기준(필터와 무관하게 고정)
   let lo=d0(all[0].start),hi=lo;
-  all.forEach(i=>{const s=d0(i.start),e=d0(i.end||i.start);if(s<lo)lo=s;if(e>hi)hi=e});
+  [...all,...allIdeas.filter(i=>i.start)].forEach(i=>{const s=d0(i.start),e=d0(i.end||i.start);if(s<lo)lo=s;if(e>hi)hi=e});
   const days=[];for(let d=new Date(lo);d<=hi;d.setDate(d.getDate()+1))days.push(new Date(d));
   const idx=Object.fromEntries(days.map((d,i)=>[key(d),i]));
   const today=key(new Date()), N=days.length;
@@ -121,7 +131,7 @@ function render(){
   const groups={};items.forEach(i=>{const t=i.team||"기타";(groups[t]=groups[t]||[]).push(i)});
   const order=Object.keys(groups).sort((a,b)=>{const x=TEAM_ORDER.indexOf(a),y=TEAM_ORDER.indexOf(b);return (x<0?99:x)-(y<0?99:y)});
   let r=2;
-  if(!items.length){add("empty","조건에 맞는 작업이 없어요","grid-column:1/-1;grid-row:2");}
+  if(!items.length&&!ideas.length){add("empty","조건에 맞는 작업이 없어요","grid-column:1/-1;grid-row:2");}
   order.forEach(t=>{
     add("grp",esc(TEAM_LABEL[t]||t),"grid-row:"+r);r++;
     groups[t].sort((a,b)=>a.start.localeCompare(b.start)||(a.end||a.start).localeCompare(b.end||b.start)).forEach(i=>{
@@ -138,6 +148,23 @@ function render(){
       r++;
     });
   });
+  // 💡 아이디어·제안함에서 "검토 중"인 카드
+  if(ideas.length){
+    add("grp idea-grp","💡 검토 중 아이디어 · "+ideas.length+"개","grid-row:"+r);r++;
+    ideas.slice().sort((a,b)=>(a.start||"9").localeCompare(b.start||"9")).forEach(i=>{
+      const who=i.owners.filter(w=>w!=="?").join("·");
+      add("lb sticky","<i class='st' style='background:var(--gold)'></i><span class='t'>"+esc(i.title)+"</span>"+(i.tags?"<span class='tag'>"+esc(i.tags)+"</span>":""),"grid-row:"+r+";grid-column:1");
+      for(let k=0;k<N;k++)add("cell"+(days[k].getDay()%6===0?" we":""),"","grid-row:"+r+";grid-column:"+(k+2));
+      const tag=i.url?"a":"div";
+      const s=i.start?idx[i.start.slice(0,10)]:null, e=i.start?idx[(i.end||i.start).slice(0,10)]:null;
+      const el=s!=null
+        ?add("bar idea",e-s>=1?esc(who||"아이디어"):"","grid-row:"+r+";grid-column:"+(s+2)+"/"+(e+3),tag)
+        :add("tbd","일정 미정"+(who?" · "+esc(who):"")+" — 제안함 카드에 기간을 넣으면 막대로 바뀌어요","grid-row:"+r+";grid-column:2/-1",tag);
+      if(i.url){el.href=i.url;el.target="_blank";el.rel="noopener"}
+      el.tabIndex=0;el.dataset.tip=JSON.stringify(i);
+      r++;
+    });
+  }
   const line=(cls,left)=>{const v=document.createElement("div");v.className="vline "+cls;v.style.left=left+"px";g.appendChild(v)};
   const place=()=>{g.querySelectorAll(".vline").forEach(n=>n.remove());
     if(idx[today]!=null){const h=heads[idx[today]];line("vtoday",h.offsetLeft+h.offsetWidth/2-1)}
@@ -151,7 +178,7 @@ function render(){
 const tip=$("tip");
 const fmt=s=>{const d=d0(s);return md(d)+"("+WD[d.getDay()]+")"};
 function showTip(el,x,y){const i=JSON.parse(el.dataset.tip);
-  tip.innerHTML="<b>"+esc(i.title)+"</b><div>"+fmt(i.start)+(i.end&&i.end!==i.start?" → "+fmt(i.end):"")+"</div><div>담당: "+esc(i.owners.join(", ")||"미지정")+"</div><div>상태: "+esc(i.status||"-")+"</div>";
+  tip.innerHTML="<b>"+(i.tags!=null?"💡 ":"")+esc(i.title)+"</b><div>"+(i.start?fmt(i.start)+(i.end&&i.end!==i.start?" → "+fmt(i.end):""):"일정 미정")+"</div><div>"+(i.tags!=null?"관련":"담당")+": "+esc(i.owners.join(", ")||"미지정")+"</div><div>상태: "+esc(i.status||"-")+(i.tags?" · "+esc(i.tags):"")+"</div>";
   tip.hidden=false;const w=tip.offsetWidth,h=tip.offsetHeight;
   tip.style.left=Math.min(x+12,innerWidth-w-8)+"px";tip.style.top=Math.min(y+12,innerHeight-h-8)+"px"}
 document.addEventListener("mousemove",e=>{const el=e.target.closest("[data-tip]");if(el)showTip(el,e.clientX,e.clientY);else tip.hidden=true});
