@@ -41,6 +41,7 @@ h1{font-size:15px;margin:0 0 3px}
 .bar.isdone{opacity:.4}
 .bar.isblock{box-shadow:0 0 0 2px var(--red),0 0 10px rgba(255,77,77,.5)}
 .bar.idea{background:rgba(255,201,77,.12);border:1.5px dashed var(--gold);color:var(--gold)}
+.bar.idea.picked{background:var(--gold);border-style:solid;color:#0f1420}
 .grp.idea-grp{color:var(--gold)}
 .tbd{margin:5px 4px;display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--muted);border:1px dashed rgba(255,201,77,.35);border-radius:5px;padding:0 8px;height:20px;white-space:nowrap;overflow:hidden;text-decoration:none;cursor:pointer;z-index:1}
 .tbd:hover,.tbd:focus-visible{color:var(--gold);outline:none}
@@ -71,7 +72,8 @@ h1{font-size:15px;margin:0 0 3px}
 <span><i class="st on" style="display:inline-block"></i>진행 중</span>
 <span><i class="st done" style="display:inline-block"></i>완료</span>
 <span><i class="st block" style="display:inline-block"></i>막힘</span>
-<span><i class="sw" style="border:1.5px dashed var(--gold)"></i>검토 중 아이디어</span>
+<span><i class="sw" style="background:var(--gold)"></i>반영 제안</span>
+<span><i class="sw" style="border:1.5px dashed var(--gold)"></i>검토 중 제안</span>
 </div>
 <div class="wrap" id="wrap"><div class="g" id="g"><div class="empty">불러오는 중…</div></div></div>
 <div class="foot"><span id="sync"></span><span>막대를 누르면 노션 카드가 열려요 · 수정은 노션 DB에서</span></div>
@@ -149,23 +151,25 @@ function render(){
       r++;
     });
   });
-  // 💡 아이디어·제안함에서 "검토 중"인 카드
-  if(ideas.length){
-    add("grp idea-grp","💡 검토 중 아이디어 · "+ideas.length+"개","grid-row:"+r);r++;
-    ideas.slice().sort((a,b)=>(a.start||"9").localeCompare(b.start||"9")).forEach(i=>{
+  // 💡 아이디어·제안함에서 "반영"·"검토 중"인 카드 (상태별로 묶음)
+  [["반영","✅ 반영 제안"],["검토 중","💡 검토 중 제안"]].forEach(([status,label])=>{
+    const list=ideas.filter(i=>i.status===status);
+    if(!list.length)return;
+    add("grp idea-grp",label+" · "+list.length+"개","grid-row:"+r);r++;
+    list.sort((a,b)=>(a.start||"9").localeCompare(b.start||"9")).forEach(i=>{
       const who=i.owners.filter(w=>w!=="?").join("·");
       add("lb sticky","<i class='st' style='background:var(--gold)'></i><span class='t'>"+esc(i.title)+"</span>"+(i.tags?"<span class='tag'>"+esc(i.tags)+"</span>":""),"grid-row:"+r+";grid-column:1");
       for(let k=0;k<N;k++)add("cell"+(days[k].getDay()%6===0?" we":""),"","grid-row:"+r+";grid-column:"+(k+2));
       const tag=i.url?"a":"div";
       const s=i.start?idx[i.start.slice(0,10)]:null, e=i.start?idx[(i.end||i.start).slice(0,10)]:null;
       const el=s!=null
-        ?add("bar idea",e-s>=1?esc(who||"아이디어"):"","grid-row:"+r+";grid-column:"+(s+2)+"/"+(e+3),tag)
+        ?add("bar idea"+(status==="반영"?" picked":""),e-s>=1?esc(who||"아이디어"):"","grid-row:"+r+";grid-column:"+(s+2)+"/"+(e+3),tag)
         :add("tbd","일정 미정"+(who?" · "+esc(who):"")+" — 제안함 카드에 기간을 넣으면 막대로 바뀌어요","grid-row:"+r+";grid-column:2/-1",tag);
       if(i.url){el.href=i.url;el.target="_blank";el.rel="noopener"}
       el.tabIndex=0;el.dataset.tip=JSON.stringify(i);
       r++;
     });
-  }
+  });
   const line=(cls,left)=>{const v=document.createElement("div");v.className="vline "+cls;v.style.left=left+"px";g.appendChild(v)};
   const place=()=>{g.querySelectorAll(".vline").forEach(n=>n.remove());
     if(idx[today]!=null){const h=heads[idx[today]];line("vtoday",h.offsetLeft+h.offsetWidth/2-1)}

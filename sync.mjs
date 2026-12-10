@@ -1,4 +1,4 @@
-// 노션 "마일스톤" DB (+ "아이디어·제안함"의 검토 중 카드) → site/milestone.json
+// 노션 "마일스톤" DB (+ "아이디어·제안함"의 반영·검토 중 카드) → site/milestone.json
 // 필요: NOTION_TOKEN (노션 통합 토큰), NOTION_DB_ID (마일스톤 DB ID 또는 링크)
 // 선택: IDEA_DB_ID (아이디어·제안함 DB ID 또는 링크), NAME_MAP (사용자 ID/이름 → 짧은 이름, JSON)
 import { writeFile, mkdir } from "node:fs/promises";
@@ -7,7 +7,7 @@ const TOKEN = process.env.NOTION_TOKEN;
 const idOf = (s) => (s || "").replace(/-/g, "").match(/[0-9a-f]{32}/i)?.[0];
 const DB = idOf(process.env.NOTION_DB_ID);
 const IDEA_DB = idOf(process.env.IDEA_DB_ID || "4305d8119742815eb82bf29a02f3db1d");
-const IDEA_STATUS = "검토 중";   // 이 상태인 제안만 차트에 보인다
+const IDEA_STATUSES = ["반영", "검토 중"];   // 이 상태인 제안만 차트에 보인다
 
 // 통합에 "사용자 정보 읽기" 권한이 없으면 노션은 이름 없이 사용자 ID만 준다 → ID로 이름을 찾는다
 const DEFAULT_NAMES = {
@@ -95,15 +95,18 @@ const items = (await queryAll(DB)).map((r) => {
   };
 });
 
-// 2) 아이디어·제안함에서 "검토 중"만
+// 2) 아이디어·제안함에서 "반영"·"검토 중"만
+const ideaStatus = (props) => Object.values(props)
+  .filter((p) => p.type === "status" || p.type === "select")
+  .map(text).find((s) => IDEA_STATUSES.includes(s));
 let ideas = [];
 if (IDEA_DB) {
   try {
     ideas = (await queryAll(IDEA_DB))
-      .filter((r) => Object.values(r.properties).some((p) => (p.type === "status" || p.type === "select") && text(p) === IDEA_STATUS))
+      .filter((r) => ideaStatus(r.properties))
       .map((r) => {
-        const p = r.properties, date = dateOf(p);
-        const tags = Object.values(p).filter((x) => x.type === "multi_select" || (x.type === "select" && text(x) !== IDEA_STATUS)).map(text).join(", ");
+        const p = r.properties, date = dateOf(p), status = ideaStatus(p);
+        const tags = Object.values(p).filter((x) => x.type === "multi_select" || (x.type === "select" && text(x) !== status)).map(text).join(", ");
         return {
           id: r.id,
           url: r.url,
@@ -112,7 +115,7 @@ if (IDEA_DB) {
           end: date?.end?.slice(0, 10) || null,
           tags,
           owners: allPeople(p),
-          status: IDEA_STATUS,
+          status,
         };
       });
   } catch (e) {
@@ -123,5 +126,5 @@ if (IDEA_DB) {
 
 await mkdir("site", { recursive: true });
 await writeFile("site/milestone.json", JSON.stringify({ updated: new Date().toISOString(), items, ideas }, null, 1));
-console.log(`작업 ${items.length}개, 검토 중 아이디어 ${ideas.length}개 → site/milestone.json`);
+console.log(`작업 ${items.length}개, 제안 ${ideas.length}개 (${IDEA_STATUSES.map((s) => `${s} ${ideas.filter((i) => i.status === s).length}`).join(", ")}) → site/milestone.json`);
 if (unknownUsers.size) console.log("이름을 모르는 사용자 ID (DEFAULT_NAMES 에 추가):", [...unknownUsers].join(", "));
