@@ -115,6 +115,7 @@ if (IDEA_DB) {
           start: date?.start?.slice(0, 10) || null,
           end: date?.end?.slice(0, 10) || null,
           tags,
+          part: text(pick(p, ["대상 파트"])) || null,
           owners: allPeople(p),
           status,
         };

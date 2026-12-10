@@ -40,6 +40,8 @@ h1{font-size:15px;margin:0 0 3px}
 .fn{background:var(--fn)}.ds{background:var(--ds)}.ux{background:var(--ux)}.qa{background:var(--qa)}.all{background:var(--all)}
 .bar.isdone{opacity:.4}
 .bar.isblock{box-shadow:0 0 0 2px var(--red),0 0 10px rgba(255,77,77,.5)}
+.bar.wait{background:rgba(255,255,255,.04);border:1.5px dashed var(--wc);color:var(--fg)}
+.bar.wait.fn{--wc:var(--fn)}.bar.wait.ds{--wc:var(--ds)}.bar.wait.ux{--wc:var(--ux)}.bar.wait.qa{--wc:var(--qa)}.bar.wait.all{--wc:var(--all)}
 .bar.idea{background:rgba(255,201,77,.12);border:1.5px dashed var(--gold);color:var(--gold)}
 .bar.idea.picked{background:var(--gold);border-style:solid;color:#0f1420}
 .bar.task{height:12px;margin:9px 2px;border-radius:4px;font-size:9px}
@@ -78,8 +80,7 @@ h1{font-size:15px;margin:0 0 3px}
 <span><i class="st done" style="display:inline-block"></i>완료</span>
 <span><i class="st block" style="display:inline-block"></i>막힘</span>
 <span><i class="sw" style="background:var(--fn);height:6px;opacity:.6"></i>태스크(마일스톤 기간)</span>
-<span><i class="sw" style="background:var(--gold)"></i>반영 제안</span>
-<span><i class="sw" style="border:1.5px dashed var(--gold)"></i>검토 중 제안</span>
+<span><i class="sw" style="border:1.5px dashed var(--fn)"></i>검토 중(제안함)</span>
 </div>
 <div class="wrap" id="wrap"><div class="g" id="g"><div class="empty">불러오는 중…</div></div></div>
 <div class="foot"><span id="sync"></span><span>막대를 누르면 노션 카드가 열려요 · 수정은 노션 DB에서</span></div>
@@ -107,6 +108,8 @@ async function load(){
   }catch(e){ if(!DATA) $("g").innerHTML='<div class="empty">milestone.json을 불러오지 못했어요 ('+esc(e.message)+')</div>'; }
 }
 
+// 제안함의 "대상 파트" → 차트의 팀 (기간과 파트가 있는 제안은 그 팀의 마일스톤으로 올린다)
+const ideaTeam=p=>/기획|기능/.test(p)?"기능":/디자인/.test(p)?"디자인":/UX|UI/i.test(p)?"UX/UI":/QA/i.test(p)?"QA&Support":/전체|공통/.test(p)?"전체":null;
 const IDEA_LABEL="💡 아이디어";
 const TASK_LABEL="📋 태스크";
 function filters(items,ideas,tasks){
@@ -118,8 +121,9 @@ function filters(items,ideas,tasks){
 $("filters").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;if(b.dataset.set==="tasks")showTasks=!showTasks;else if(b.dataset.set==="team")fTeam=b.dataset.v;else fWho=b.dataset.v;render()});
 
 function render(){
-  const all=(DATA.items||[]).filter(i=>i.start);
-  const allIdeas=DATA.ideas||[];
+  const ideaRows=(DATA.ideas||[]).map(i=>({...i,team:ideaTeam(i.part||"")}));
+  const all=[...(DATA.items||[]),...ideaRows.filter(i=>i.team)].filter(i=>i.start);
+  const allIdeas=ideaRows.filter(i=>!i.team||!i.start);   // 파트나 기간이 없는 제안만 아래에 따로
   const allTasks=DATA.tasks||[];
   filters(all,allIdeas,allTasks);
   const whoOk=i=>fWho==="모두"||i.owners.includes(fWho);
@@ -168,7 +172,7 @@ function render(){
       const gate=/^🏁/.test(i.title)&&s===e;
       const tag=i.url?"a":"div";
       const el=gate?add("ms"+(st==="done"?" isdone":""),"<i></i>","grid-row:"+r+";grid-column:"+(s+2),tag)
-                   :add("bar "+(TEAM_CLASS[i.team]||"all")+(st==="done"?" isdone":"")+(st==="block"?" isblock":""),e-s>=1?esc(who):"","grid-row:"+r+";grid-column:"+(s+2)+"/"+(e+3),tag);
+                   :add("bar "+(TEAM_CLASS[i.team]||"all")+(st==="done"?" isdone":"")+(st==="block"?" isblock":"")+(i.status==="검토 중"?" wait":""),e-s>=1?esc(who):"","grid-row:"+r+";grid-column:"+(s+2)+"/"+(e+3),tag);
       if(i.url){el.href=i.url;el.target="_blank";el.rel="noopener"}
       el.tabIndex=0;el.dataset.tip=JSON.stringify(i);
       r++;
