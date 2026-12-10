@@ -42,6 +42,11 @@ h1{font-size:15px;margin:0 0 3px}
 .bar.isblock{box-shadow:0 0 0 2px var(--red),0 0 10px rgba(255,77,77,.5)}
 .bar.idea{background:rgba(255,201,77,.12);border:1.5px dashed var(--gold);color:var(--gold)}
 .bar.idea.picked{background:var(--gold);border-style:solid;color:#0f1420}
+.bar.task{height:12px;margin:9px 2px;border-radius:4px;font-size:9px}
+.bar.task.inh{opacity:.55}
+.bar.task.isdone{opacity:.28}
+.lb.sub-lb{padding-left:24px;color:#c3cbdd}
+.lb.sub-lb.isdone .t{text-decoration:line-through;opacity:.6}
 .grp.idea-grp{color:var(--gold)}
 .tbd{margin:5px 4px;display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--muted);border:1px dashed rgba(255,201,77,.35);border-radius:5px;padding:0 8px;height:20px;white-space:nowrap;overflow:hidden;text-decoration:none;cursor:pointer;z-index:1}
 .tbd:hover,.tbd:focus-visible{color:var(--gold);outline:none}
@@ -72,6 +77,7 @@ h1{font-size:15px;margin:0 0 3px}
 <span><i class="st on" style="display:inline-block"></i>진행 중</span>
 <span><i class="st done" style="display:inline-block"></i>완료</span>
 <span><i class="st block" style="display:inline-block"></i>막힘</span>
+<span><i class="sw" style="background:var(--fn);height:6px;opacity:.6"></i>태스크(마일스톤 기간)</span>
 <span><i class="sw" style="background:var(--gold)"></i>반영 제안</span>
 <span><i class="sw" style="border:1.5px dashed var(--gold)"></i>검토 중 제안</span>
 </div>
@@ -81,17 +87,17 @@ h1{font-size:15px;margin:0 0 3px}
 <script>
 const FREEZE="2026-12-11";               // 기능 동결일 (금색 점선)
 const TEAM_ORDER=["전체","공통","기능","기획/기능","디자인","UX/UI","QA&Support"];
-const TEAM_CLASS={"전체":"all","공통":"all","기능":"fn","기획/기능":"fn","디자인":"ds","UX/UI":"ux","QA&Support":"qa","QA":"qa"};
+const TEAM_CLASS={"전체":"all","공통":"all","기능":"fn","기획/기능":"fn","기획":"fn","디자인":"ds","PM":"ux","UX/UI":"ux","QA&Support":"qa","QA":"qa"};
 const TEAM_LABEL={"전체":"전체","공통":"전체","기능":"🛠 기능팀","기획/기능":"🛠 기능팀","디자인":"🎨 디자인팀","UX/UI":"📱 UX/UI","QA&Support":"🧪 QA&Support","QA":"🧪 QA&Support"};
 const WD="일월화수목금토";
-let DATA=null, fTeam="전체보기", fWho="모두";
+let DATA=null, fTeam="전체보기", fWho="모두", showTasks=true;
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const d0=s=>{const [y,m,d]=s.slice(0,10).split("-").map(Number);return new Date(y,m-1,d)};
 const key=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const md=d=>(d.getMonth()+1)+"/"+d.getDate();
-const stClass=s=>/완료|done/i.test(s)?"done":/진행|progress/i.test(s)?"on":/막힘|block/i.test(s)?"block":"";
+const stClass=s=>/완료|done/i.test(s)?"done":/진행|검토 요청|progress/i.test(s)?"on":/막힘|block/i.test(s)?"block":"";
 
 async function load(){
   try{
@@ -102,26 +108,29 @@ async function load(){
 }
 
 const IDEA_LABEL="💡 아이디어";
-function filters(items,ideas){
+const TASK_LABEL="📋 태스크";
+function filters(items,ideas,tasks){
   const teams=["전체보기",...[...new Set(items.map(i=>TEAM_LABEL[i.team]||i.team||"기타"))],...(ideas.length?[IDEA_LABEL]:[])];
-  const who=["모두",...[...new Set([...items,...ideas].flatMap(i=>i.owners))]].filter(w=>w&&w!=="?");
+  const who=["모두",...[...new Set([...items,...ideas,...tasks].flatMap(i=>i.owners))]].filter(w=>w&&w!=="?");
   const mk=(v,cur,set)=>`<button class="chip" aria-pressed="${v===cur}" data-set="${set}" data-v="${esc(v)}">${esc(v)}</button>`;
-  $("filters").innerHTML=teams.map(t=>mk(t,fTeam,"team")).join("")+'<span class="sep"></span>'+who.map(w=>mk(w,fWho,"who")).join("");
+  $("filters").innerHTML=teams.map(t=>mk(t,fTeam,"team")).join("")+'<span class="sep"></span>'+who.map(w=>mk(w,fWho,"who")).join("")+(tasks.length?'<span class="sep"></span><button class="chip" aria-pressed="'+showTasks+'" data-set="tasks">'+TASK_LABEL+' '+tasks.length+'개 보기</button>':"");
 }
-$("filters").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;if(b.dataset.set==="team")fTeam=b.dataset.v;else fWho=b.dataset.v;render()});
+$("filters").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;if(b.dataset.set==="tasks")showTasks=!showTasks;else if(b.dataset.set==="team")fTeam=b.dataset.v;else fWho=b.dataset.v;render()});
 
 function render(){
   const all=(DATA.items||[]).filter(i=>i.start);
   const allIdeas=DATA.ideas||[];
-  filters(all,allIdeas);
+  const allTasks=DATA.tasks||[];
+  filters(all,allIdeas,allTasks);
   const whoOk=i=>fWho==="모두"||i.owners.includes(fWho);
-  const items=all.filter(i=>(fTeam==="전체보기"||(TEAM_LABEL[i.team]||i.team||"기타")===fTeam)&&whoOk(i));
+  const items=all.filter(i=>(fTeam==="전체보기"||(TEAM_LABEL[i.team]||i.team||"기타")===fTeam)&&(whoOk(i)||(showTasks&&allTasks.some(t=>t.parent===i.id&&whoOk(t)))));
+  const tasks=showTasks?allTasks.filter(whoOk):[];
   const ideas=allIdeas.filter(i=>(fTeam==="전체보기"||fTeam===IDEA_LABEL)&&whoOk(i));
   const g=$("g");
   if(!all.length){g.innerHTML='<div class="empty">DB에 기간이 들어간 작업이 없어요</div>';return}
   // 날짜 범위: 모든 작업 + 날짜 있는 아이디어 기준(필터와 무관하게 고정)
   let lo=d0(all[0].start),hi=lo;
-  [...all,...allIdeas.filter(i=>i.start)].forEach(i=>{const s=d0(i.start),e=d0(i.end||i.start);if(s<lo)lo=s;if(e>hi)hi=e});
+  [...all,...allIdeas.filter(i=>i.start),...allTasks.filter(i=>i.start)].forEach(i=>{const s=d0(i.start),e=d0(i.end||i.start);if(s<lo)lo=s;if(e>hi)hi=e});
   const days=[];for(let d=new Date(lo);d<=hi;d.setDate(d.getDate()+1))days.push(new Date(d));
   const idx=Object.fromEntries(days.map((d,i)=>[key(d),i]));
   const today=key(new Date()), N=days.length;
@@ -134,7 +143,21 @@ function render(){
   const groups={};items.forEach(i=>{const t=i.team||"기타";(groups[t]=groups[t]||[]).push(i)});
   const order=Object.keys(groups).sort((a,b)=>{const x=TEAM_ORDER.indexOf(a),y=TEAM_ORDER.indexOf(b);return (x<0?99:x)-(y<0?99:y)});
   let r=2;
-  if(!items.length&&!ideas.length){add("empty","조건에 맞는 작업이 없어요","grid-column:1/-1;grid-row:2");}
+  // 태스크 보드 카드 한 줄 (마일스톤 아래에 들여쓰기)
+  const taskRow=(t,cls)=>{
+    const st=stClass(t.status),who=t.owners.filter(w=>w!=="?").join("·");
+    add("lb sticky sub-lb"+(st==="done"?" isdone":""),"<i class='st "+st+"'></i><span class='t'>"+esc(t.title)+"</span>"+(who?"<small>· "+esc(who)+"</small>":""),"grid-row:"+r+";grid-column:1");
+    for(let k=0;k<N;k++)add("cell"+(days[k].getDay()%6===0?" we":""),"","grid-row:"+r+";grid-column:"+(k+2));
+    const tag=t.url?"a":"div",s=t.start?idx[t.start]:null,e=t.start?idx[t.end||t.start]:null;
+    const el=s!=null?add("bar task "+cls+(t.inherited?" inh":"")+(st==="done"?" isdone":""),"","grid-row:"+r+";grid-column:"+(s+2)+"/"+(e+3),tag)
+      :add("tbd","일정 미정 — 태스크 카드에 마감일을 넣으면 막대로 바뀌어요","grid-row:"+r+";grid-column:2/-1",tag);
+    if(t.url){el.href=t.url;el.target="_blank";el.rel="noopener"}
+    el.setAttribute("aria-label",t.title);el.tabIndex=0;el.dataset.tip=JSON.stringify(t);
+    r++;
+  };
+  const msIds=new Set(all.map(i=>i.id));
+  const loose=tasks.filter(t=>!msIds.has(t.parent)&&(fTeam==="전체보기"||fTeam===TASK_LABEL||(TEAM_LABEL[t.team]||t.team)===fTeam));
+  if(!items.length&&!ideas.length&&!loose.length){add("empty","조건에 맞는 작업이 없어요","grid-column:1/-1;grid-row:2");}
   order.forEach(t=>{
     add("grp",esc(TEAM_LABEL[t]||t),"grid-row:"+r);r++;
     groups[t].sort((a,b)=>a.start.localeCompare(b.start)||(a.end||a.start).localeCompare(b.end||b.start)).forEach(i=>{
@@ -149,8 +172,10 @@ function render(){
       if(i.url){el.href=i.url;el.target="_blank";el.rel="noopener"}
       el.tabIndex=0;el.dataset.tip=JSON.stringify(i);
       r++;
+      tasks.filter(x=>x.parent===i.id).forEach(x=>taskRow(x,TEAM_CLASS[i.team]||"all"));
     });
   });
+  if(loose.length){add("grp",TASK_LABEL+" 보드 · "+loose.length+"개","grid-row:"+r);r++;loose.forEach(x=>taskRow(x,TEAM_CLASS[x.team]||"all"))}
   // 💡 아이디어·제안함에서 "반영"·"검토 중"인 카드 (상태별로 묶음)
   [["반영","✅ 반영 제안"],["검토 중","💡 검토 중 제안"]].forEach(([status,label])=>{
     const list=ideas.filter(i=>i.status===status);
@@ -175,7 +200,7 @@ function render(){
     if(idx[today]!=null){const h=heads[idx[today]];line("vtoday",h.offsetLeft+h.offsetWidth/2-1)}
     if(idx[FREEZE]!=null){const h=heads[idx[FREEZE]];line("vfreeze",h.offsetLeft+h.offsetWidth-1)}};
   requestAnimationFrame(place);window.onresize=place;
-  $("sub").textContent=md(lo)+"("+WD[lo.getDay()]+") ~ "+md(hi)+"("+WD[hi.getDay()]+") · 주말 포함 · 작업 "+all.length+"개";
+  $("sub").textContent=md(lo)+"("+WD[lo.getDay()]+") ~ "+md(hi)+"("+WD[hi.getDay()]+") · 주말 포함 · 작업 "+all.length+"개"+(allTasks.length?" · 태스크 "+allTasks.length+"개":"");
   $("sync").textContent=DATA.updated?"마지막 동기화 "+new Date(DATA.updated).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"";
 }
 
@@ -183,7 +208,7 @@ function render(){
 const tip=$("tip");
 const fmt=s=>{const d=d0(s);return md(d)+"("+WD[d.getDay()]+")"};
 function showTip(el,x,y){const i=JSON.parse(el.dataset.tip);
-  tip.innerHTML="<b>"+(i.tags!=null?"💡 ":"")+esc(i.title)+"</b><div>"+(i.start?fmt(i.start)+(i.end&&i.end!==i.start?" → "+fmt(i.end):""):"일정 미정")+"</div><div>"+(i.tags!=null?"관련":"담당")+": "+esc(i.owners.join(", ")||"미지정")+"</div><div>상태: "+esc(i.status||"-")+(i.tags?" · "+esc(i.tags):"")+"</div>";
+  tip.innerHTML="<b>"+(i.tags!=null?"💡 ":"")+esc(i.title)+"</b><div>"+(i.start?fmt(i.start)+(i.end&&i.end!==i.start?" → "+fmt(i.end):""):"일정 미정")+(i.inherited?" (마일스톤 기간)":"")+"</div><div>"+(i.tags!=null?"관련":"담당")+": "+esc(i.owners.join(", ")||"미지정")+"</div><div>상태: "+esc(i.status||"-")+(i.tags?" · "+esc(i.tags):"")+"</div>";
   tip.hidden=false;const w=tip.offsetWidth,h=tip.offsetHeight;
   tip.style.left=Math.min(x+12,innerWidth-w-8)+"px";tip.style.top=Math.min(y+12,innerHeight-h-8)+"px"}
 document.addEventListener("mousemove",e=>{const el=e.target.closest("[data-tip]");if(el)showTip(el,e.clientX,e.clientY);else tip.hidden=true});

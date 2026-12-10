@@ -1,12 +1,13 @@
-// 노션 "마일스톤" DB (+ "아이디어·제안함"의 반영·검토 중 카드) → site/milestone.json
+// 노션 "마일스톤" DB (+ "태스크" 보드, "아이디어·제안함"의 반영·검토 중 카드) → site/milestone.json
 // 필요: NOTION_TOKEN (노션 통합 토큰), NOTION_DB_ID (마일스톤 DB ID 또는 링크)
 // 선택: IDEA_DB_ID (아이디어·제안함 DB ID 또는 링크), NAME_MAP (사용자 ID/이름 → 짧은 이름, JSON)
-import { writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
 
 const TOKEN = process.env.NOTION_TOKEN;
 const idOf = (s) => (s || "").replace(/-/g, "").match(/[0-9a-f]{32}/i)?.[0];
 const DB = idOf(process.env.NOTION_DB_ID);
 const IDEA_DB = idOf(process.env.IDEA_DB_ID || "4305d8119742815eb82bf29a02f3db1d");
+const TASK_DB = idOf(process.env.TASK_DB_ID || "4305d8119742813489afc8d8e599c8ff");
 const IDEA_STATUSES = ["반영", "검토 중"];   // 이 상태인 제안만 차트에 보인다
 
 // 통합에 "사용자 정보 읽기" 권한이 없으면 노션은 이름 없이 사용자 ID만 준다 → ID로 이름을 찾는다
@@ -124,7 +125,40 @@ if (IDEA_DB) {
   }
 }
 
+// 3) 태스크 보드. task-map.json 이 HUB-TASK 번호를 상위 마일스톤에 이어 준다.
+//    마감일이 없으면 상위 마일스톤의 기간을 물려받고(inherited), 둘 다 없으면 일정 미정.
+let tasks = [];
+if (TASK_DB) {
+  try {
+    const map = JSON.parse(await readFile(new URL("./task-map.json", import.meta.url), "utf8"));
+    const parentOf = {};
+    for (const [id, nums] of Object.entries(map.parents)) for (const n of nums) parentOf[n] = id;
+    const byId = Object.fromEntries(items.map((i) => [i.id, i]));
+    tasks = (await queryAll(TASK_DB)).map((r) => {
+      const p = r.properties, date = dateOf(p);
+      const num = Object.values(p).find((x) => x.type === "unique_id")?.unique_id?.number ?? null;
+      const ms = byId[parentOf[num]];
+      let start = date?.start?.slice(0, 10) || null, end = date?.end?.slice(0, 10) || null;
+      const inherited = !start && !!ms?.start;
+      if (inherited) { start = ms.start; end = ms.end; }
+      return {
+        id: r.id,
+        url: r.url,
+        num,
+        title: text(pick(p, [], "title")),
+        start, end, inherited,
+        parent: ms?.id || null,
+        team: text(pick(p, ["파트", "팀"])),
+        owners: owners(pick(p, ["담당자", "담당"])),
+        status: text(pick(p, ["상태"])),
+      };
+    }).filter((t) => t.title && !map.skip.includes(t.num)).sort((a, b) => (a.num ?? 1e9) - (b.num ?? 1e9));
+  } catch (e) {
+    console.warn("태스크 보드를 못 읽었어요 (통합 연결 확인):", e.message.slice(0, 120));
+  }
+}
+
 await mkdir("site", { recursive: true });
-await writeFile("site/milestone.json", JSON.stringify({ updated: new Date().toISOString(), items, ideas }, null, 1));
-console.log(`작업 ${items.length}개, 제안 ${ideas.length}개 (${IDEA_STATUSES.map((s) => `${s} ${ideas.filter((i) => i.status === s).length}`).join(", ")}) → site/milestone.json`);
+await writeFile("site/milestone.json", JSON.stringify({ updated: new Date().toISOString(), items, tasks, ideas }, null, 1));
+console.log(`작업 ${items.length}개, 태스크 ${tasks.length}개, 제안 ${ideas.length}개 (${IDEA_STATUSES.map((s) => `${s} ${ideas.filter((i) => i.status === s).length}`).join(", ")}) → site/milestone.json`);
 if (unknownUsers.size) console.log("이름을 모르는 사용자 ID (DEFAULT_NAMES 에 추가):", [...unknownUsers].join(", "));
