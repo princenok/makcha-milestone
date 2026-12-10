@@ -122,9 +122,13 @@ $("filters").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!
 
 function render(){
   const ideaRows=(DATA.ideas||[]).map(i=>({...i,team:ideaTeam(i.part||"")}));
-  const all=[...(DATA.items||[]),...ideaRows.filter(i=>i.team)].filter(i=>i.start);
+  // 상위 마일스톤이 없는 태스크도 파트와 기간이 있으면 그 팀의 마일스톤으로 올린다
+  const itemIds=new Set((DATA.items||[]).map(i=>i.id));
+  const solo=(DATA.tasks||[]).filter(t=>!itemIds.has(t.parent)&&t.start&&ideaTeam(t.team||"")).map(t=>({...t,team:ideaTeam(t.team)}));
+  const soloIds=new Set(solo.map(t=>t.id));
+  const all=[...(DATA.items||[]),...ideaRows.filter(i=>i.team),...solo].filter(i=>i.start);
   const allIdeas=ideaRows.filter(i=>!i.team||!i.start);   // 파트나 기간이 없는 제안만 아래에 따로
-  const allTasks=DATA.tasks||[];
+  const allTasks=(DATA.tasks||[]).filter(t=>!soloIds.has(t.id));
   filters(all,allIdeas,allTasks);
   const whoOk=i=>fWho==="모두"||i.owners.includes(fWho);
   const items=all.filter(i=>(fTeam==="전체보기"||(TEAM_LABEL[i.team]||i.team||"기타")===fTeam)&&(whoOk(i)||(showTasks&&allTasks.some(t=>t.parent===i.id&&whoOk(t)))));
