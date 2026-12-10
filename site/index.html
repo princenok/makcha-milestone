@@ -98,7 +98,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const d0=s=>{const [y,m,d]=s.slice(0,10).split("-").map(Number);return new Date(y,m-1,d)};
 const key=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const md=d=>(d.getMonth()+1)+"/"+d.getDate();
-const stClass=s=>/완료|done/i.test(s)?"done":/진행|검토 요청|progress/i.test(s)?"on":/막힘|block/i.test(s)?"block":"";
+const stClass=s=>/완료|done|^반영$/i.test(s)?"done":/진행|검토 요청|progress/i.test(s)?"on":/막힘|block/i.test(s)?"block":"";
 
 async function load(){
   try{
